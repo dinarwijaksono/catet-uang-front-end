@@ -12,6 +12,7 @@ const router = createRouter({
         {
             path: '/',
             component: Main,
+            meta: { requiresAuth: true },
             children: [
                 {
                     path: '/',
@@ -22,15 +23,31 @@ const router = createRouter({
         {
             path: '/login',
             name: 'Login',
-            component: Login
+            component: Login,
+            meta: { guestOnly: true }
         },
         {
             path: '/register',
             name: 'Register',
-            component: Register
+            component: Register,
+            meta: { guestOnly: true }
         }
     ],
     history: createWebHashHistory()
+})
+
+router.beforeEach((to, from, next) => {
+    const isAuthenticated = localStorage.getItem('api_token')
+
+    if (to.meta.requiresAuth && !isAuthenticated) {
+        // Jika butuh auth tapi belum login, lempar ke login
+        next('/login')
+    } else if (to.meta.guestOnly && isAuthenticated) {
+        // Jika sudah login tapi coba akses login/register, lempar ke home
+        next('/')
+    } else {
+        next()
+    }
 })
 
 createApp(App).use(router).mount('#app')

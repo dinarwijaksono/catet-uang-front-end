@@ -1,6 +1,7 @@
 <script setup>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { API_BASE_URL } from '../config'
 
 const router = useRouter()
 
@@ -11,7 +12,7 @@ const isLoading = ref(false)
 const errorMessage = ref('')
 const successMessage = ref('')
 
-const handleLogin = () => {
+const handleLogin = async () => {
   // Reset alert messages
   errorMessage.value = ''
   successMessage.value = ''
@@ -25,23 +26,52 @@ const handleLogin = () => {
     errorMessage.value = 'Password tidak boleh kosong!'
     return
   }
-  if (password.value.length < 6) {
-    errorMessage.value = 'Password minimal harus 6 karakter!'
-    return
-  }
 
-  // Simulasi login sukses
   isLoading.value = true
 
-  setTimeout(() => {
-    isLoading.value = false
-    successMessage.value = 'Login Berhasil! Mengalihkan ke Beranda...'
+  try {
+    const response = await fetch(`${API_BASE_URL}/login`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify({
+        email: email.value,
+        password: password.value
+      })
+    })
 
-    // Alihkan ke halaman beranda setelah 1.5 detik
-    setTimeout(() => {
-      router.push('/')
-    }, 1500)
-  }, 1800)
+    const result = await response.json()
+
+    if (response.status === 200) {
+      successMessage.value = 'Login Berhasil! Mengalihkan ke Beranda...'
+      
+      // Simpan token dan data user ke localStorage
+      localStorage.setItem('api_token', result.data.token.api_token)
+      localStorage.setItem('user', JSON.stringify(result.data.user))
+
+      // Alihkan ke halaman beranda setelah 1.5 detik
+      setTimeout(() => {
+        router.push('/')
+      }, 1500)
+    } else if (response.status === 400 || response.status === 422) {
+      if (result.errors) {
+        errorMessage.value = Object.values(result.errors)
+          .flatMap(err => err)
+          .join('\n')
+      } else {
+        errorMessage.value = result.message || 'Login gagal! Periksa kembali email dan password Anda.'
+      }
+    } else {
+      errorMessage.value = result.message || 'Terjadi kesalahan pada server.'
+    }
+  } catch (error) {
+    console.error('Login error:', error)
+    errorMessage.value = 'Tidak dapat terhubung ke server. Silakan coba lagi nanti.'
+  } finally {
+    isLoading.value = false
+  }
 }
 </script>
 
@@ -85,7 +115,7 @@ const handleLogin = () => {
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
               d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
-          <span>{{ errorMessage }}</span>
+          <span class="whitespace-pre-line">{{ errorMessage }}</span>
         </div>
 
         <!-- Alert Sukses -->
