@@ -1,6 +1,7 @@
 <script setup>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { API_BASE_URL } from '../config'
 
 const router = useRouter()
 
@@ -13,7 +14,7 @@ const isLoading = ref(false)
 const errorMessage = ref('')
 const successMessage = ref('')
 
-const handleRegister = () => {
+const handleRegister = async () => {
   errorMessage.value = ''
   successMessage.value = ''
 
@@ -39,18 +40,49 @@ const handleRegister = () => {
     return
   }
 
-  // Simulasi register sukses
   isLoading.value = true
   
-  setTimeout(() => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/register`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify({
+        name: fullName.value,
+        email: email.value,
+        password: password.value,
+        confirmation_password: confirmPassword.value
+      })
+    })
+
+    const data = await response.json()
+
+    if (response.status === 201) {
+      successMessage.value = 'Pendaftaran Berhasil! Silakan login...'
+      // Alihkan ke halaman login setelah 1.5 detik
+      setTimeout(() => {
+        router.push('/login')
+      }, 1500)
+    } else if (response.status === 422) {
+      if (data.errors) {
+        // Menggabungkan pesan error dari objek validasi
+        errorMessage.value = Object.values(data.errors)
+          .flatMap(err => err)
+          .join('\n')
+      } else {
+        errorMessage.value = data.message || 'Pendaftaran gagal!'
+      }
+    } else {
+      errorMessage.value = data.message || 'Terjadi kesalahan pada server.'
+    }
+  } catch (error) {
+    console.error('Register error:', error)
+    errorMessage.value = 'Tidak dapat terhubung ke server. Silakan coba lagi nanti.'
+  } finally {
     isLoading.value = false
-    successMessage.value = 'Pendaftaran Berhasil! Silakan login...'
-    
-    // Alihkan ke halaman login setelah 1.5 detik
-    setTimeout(() => {
-      router.push('/login')
-    }, 1500)
-  }, 1800)
+  }
 }
 </script>
 
@@ -84,7 +116,7 @@ const handleRegister = () => {
           <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-5 w-5 mt-0.5" fill="none" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
-          <span>{{ errorMessage }}</span>
+          <span class="whitespace-pre-line">{{ errorMessage }}</span>
         </div>
 
         <!-- Alert Sukses -->
