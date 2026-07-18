@@ -6,6 +6,7 @@ import Main from '../layout/Main.vue'
 import Home from '../pages/Home.vue'
 import Login from '../pages/Login.vue'
 import Register from '../pages/Register.vue'
+import Profile from '../pages/Profile.vue'
 
 const router = createRouter({
     routes: [
@@ -17,6 +18,10 @@ const router = createRouter({
                 {
                     path: '/',
                     component: Home
+                },
+                {
+                    path: 'profile',
+                    component: Profile
                 }
             ]
         },
