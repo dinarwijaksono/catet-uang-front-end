@@ -1,7 +1,32 @@
 <script setup>
 import { useRouter } from 'vue-router';
+import { API_BASE_URL } from '../config';
 
 const router = useRouter();
+
+const handleLogout = async () => {
+  const token = localStorage.getItem('api_token');
+  
+  try {
+    if (token) {
+      await fetch(`${API_BASE_URL}/logout`, {
+        method: 'DELETE',
+        headers: {
+          'Accept': 'application/json',
+          'api-token': token
+        }
+      });
+    }
+  } catch (error) {
+    console.error('Logout error:', error);
+  } finally {
+    // Selalu hapus data lokal dan redirect ke login, 
+    // terlepas dari apakah API berhasil atau tidak (untuk keamanan user)
+    localStorage.removeItem('api_token');
+    localStorage.removeItem('user');
+    router.push('/login');
+  }
+};
 </script>
 
 <template>
@@ -26,7 +51,7 @@ const router = useRouter();
         <ul tabindex="0" class="mt-3 z-[1] p-2 shadow menu menu-sm dropdown-content bg-base-100 rounded-box w-52">
           <li><a>Profile</a></li>
           <li><a>Settings</a></li>
-          <li><a @click="router.push('/login')">Logout</a></li>
+          <li><a @click="handleLogout">Logout</a></li>
         </ul>
       </div>
     </div>
