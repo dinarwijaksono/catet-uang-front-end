@@ -2,10 +2,11 @@
 import { ref, onMounted } from 'vue'
 import { API_BASE_URL } from '../config'
 
+import Swal from 'sweetalert2'
+
 const categories = ref([])
 const isLoading = ref(true)
 const modalVisible = ref(false)
-const isEdit = ref(false)
 const filterType = ref('all') // Add filter state
 const form = ref({ name: '', type: 'spending' })
 
@@ -20,7 +21,7 @@ const fetchCategories = async () => {
   try {
     let url = `${API_BASE_URL}/category/get-all`
     if (filterType.value !== 'all') {
-        url = `${API_BASE_URL}/category/get-by-type/${filterType.value}`
+      url = `${API_BASE_URL}/category/get-by-type/${filterType.value}`
     }
     const response = await fetch(url, {
       headers: getAuthHeaders()
@@ -46,6 +47,9 @@ const saveCategory = async () => {
     if (response.ok) {
       closeModal()
       fetchCategories()
+      Swal.fire('Berhasil', 'Kategori berhasil ditambahkan.', 'success')
+    } else {
+      Swal.fire('Gagal', 'Gagal menambahkan kategori.', 'error')
     }
   } catch (error) {
     console.error('Error:', error)
@@ -53,21 +57,34 @@ const saveCategory = async () => {
 }
 
 const deleteCategory = async (code) => {
-  if (!confirm('Yakin ingin menghapus?')) return
-  try {
-    const response = await fetch(`${API_BASE_URL}/category/${code}`, {
-      method: 'DELETE',
-      headers: getAuthHeaders()
-    })
-    
-    if (response.status === 204) {
+  const result = await Swal.fire({
+    title: 'Yakin?',
+    text: "Anda tidak akan dapat mengembalikan ini!",
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonColor: '#d33',
+    cancelButtonColor: '#3085d6',
+    confirmButtonText: 'Ya, hapus!'
+  })
+
+  if (result.isConfirmed) {
+    try {
+      const response = await fetch(`${API_BASE_URL}/category/${code}`, {
+        method: 'DELETE',
+        headers: getAuthHeaders()
+      })
+
+      if (response.status === 204) {
         fetchCategories()
-    } else {
+        Swal.fire('Terhapus!', 'Kategori telah dihapus.', 'success')
+      } else {
         const result = await response.json()
-        alert(result.Message || 'Gagal menghapus kategori.')
+        Swal.fire('Gagal', result.Message || 'Gagal menghapus kategori.', 'error')
+      }
+    } catch (error) {
+      console.error('Error:', error)
+      Swal.fire('Gagal', 'Terjadi kesalahan.', 'error')
     }
-  } catch (error) {
-    console.error('Error:', error)
   }
 }
 
@@ -89,9 +106,9 @@ onMounted(fetchCategories)
       <h1 class="text-2xl font-bold">Manajemen Kategori</h1>
       <div class="flex gap-2">
         <select v-model="filterType" @change="fetchCategories" class="select select-bordered select-sm">
-            <option value="all">Semua</option>
-            <option value="spending">Pengeluaran</option>
-            <option value="income">Pemasukan</option>
+          <option value="all">Semua</option>
+          <option value="spending">Pengeluaran</option>
+          <option value="income">Pemasukan</option>
         </select>
         <button class="btn btn-primary btn-sm" @click="openModal()">+ Tambah Kategori</button>
       </div>
@@ -124,7 +141,7 @@ onMounted(fetchCategories)
     </div>
 
     <!-- Modal -->
-    <div class="modal" :class="{'modal-open': modalVisible}">
+    <div class="modal" :class="{ 'modal-open': modalVisible }">
       <div class="modal-box">
         <h3 class="font-bold text-lg">Tambah Kategori</h3>
         <div class="py-4 space-y-4">
