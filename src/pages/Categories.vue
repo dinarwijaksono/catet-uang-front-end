@@ -50,14 +50,20 @@ const saveCategory = async () => {
   }
 }
 
-const deleteCategory = async (id) => {
+const deleteCategory = async (code) => {
   if (!confirm('Yakin ingin menghapus?')) return
   try {
-    const response = await fetch(`${API_BASE_URL}/categories/${id}`, {
+    const response = await fetch(`${API_BASE_URL}/category/${code}`, {
       method: 'DELETE',
       headers: getAuthHeaders()
     })
-    if (response.ok) fetchCategories()
+    
+    if (response.status === 204) {
+        fetchCategories()
+    } else {
+        const result = await response.json()
+        alert(result.Message || 'Gagal menghapus kategori.')
+    }
   } catch (error) {
     console.error('Error:', error)
   }
@@ -107,7 +113,7 @@ onMounted(fetchCategories)
               <td><span class="badge badge-sm">{{ cat.type }}</span></td>
               <td class="text-right space-x-2">
                 <button class="btn btn-ghost btn-xs" @click="openModal(cat)">Edit</button>
-                <button class="btn btn-ghost btn-xs text-error" @click="deleteCategory(cat.id)">Hapus</button>
+                <button class="btn btn-ghost btn-xs text-error" @click="deleteCategory(cat.code)">Hapus</button>
               </td>
             </tr>
           </tbody>
