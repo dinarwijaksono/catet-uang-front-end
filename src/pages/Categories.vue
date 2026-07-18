@@ -6,6 +6,7 @@ const categories = ref([])
 const isLoading = ref(true)
 const modalVisible = ref(false)
 const isEdit = ref(false)
+const filterType = ref('all') // Add filter state
 const form = ref({ id: null, name: '', type: 'spending' })
 
 const getAuthHeaders = () => ({
@@ -17,7 +18,11 @@ const getAuthHeaders = () => ({
 const fetchCategories = async () => {
   isLoading.value = true
   try {
-    const response = await fetch(`${API_BASE_URL}/category/get-all`, {
+    let url = `${API_BASE_URL}/category/get-all`
+    if (filterType.value !== 'all') {
+        url = `${API_BASE_URL}/category/get-by-type/${filterType.value}`
+    }
+    const response = await fetch(url, {
       headers: getAuthHeaders()
     })
     const result = await response.json()
@@ -91,7 +96,14 @@ onMounted(fetchCategories)
   <div class="space-y-6">
     <div class="flex items-center justify-between">
       <h1 class="text-2xl font-bold">Manajemen Kategori</h1>
-      <button class="btn btn-primary" @click="openModal()">+ Tambah Kategori</button>
+      <div class="flex gap-2">
+        <select v-model="filterType" @change="fetchCategories" class="select select-bordered select-sm">
+            <option value="all">Semua</option>
+            <option value="spending">Pengeluaran</option>
+            <option value="income">Pemasukan</option>
+        </select>
+        <button class="btn btn-primary btn-sm" @click="openModal()">+ Tambah Kategori</button>
+      </div>
     </div>
 
     <div class="card bg-base-100 shadow-sm border border-base-300">
