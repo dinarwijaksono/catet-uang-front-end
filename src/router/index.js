@@ -4,6 +4,7 @@ import { createRouter, createWebHashHistory } from "vue-router"
 import App from '../App.vue'
 import Main from '../layout/Main.vue'
 import Home from '../pages/Home.vue'
+import Login from '../pages/Login.vue'
 
 const router = createRouter({
     routes: [
@@ -16,6 +17,11 @@ const router = createRouter({
                     component: Home
                 }
             ]
+        },
+        {
+            path: '/login',
+            name: 'Login',
+            component: Login
         }
     ],
     history: createWebHashHistory()
