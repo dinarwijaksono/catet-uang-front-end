@@ -17,12 +17,12 @@ const getAuthHeaders = () => ({
 const fetchCategories = async () => {
   isLoading.value = true
   try {
-    const response = await fetch(`${API_BASE_URL}/categories`, {
+    const response = await fetch(`${API_BASE_URL}/category/get-all`, {
       headers: getAuthHeaders()
     })
     const result = await response.json()
     if (response.ok) {
-      categories.value = result.data
+      categories.value = result.data.category
     }
   } catch (error) {
     console.error('Error:', error)
