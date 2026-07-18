@@ -170,10 +170,10 @@ const handleLogin = () => {
         </form>
 
         <!-- Footer Card -->
-        <p class="text-center text-xs text-base-content/60 mt-8">
-          Belum punya akun?
-          <a href="#" class="link link-primary link-hover font-bold">Daftar sekarang</a>
-        </p>
+                <p class="text-center text-xs text-base-content/60 mt-8">
+                  Belum punya akun? 
+                  <router-link to="/register" class="link link-primary link-hover font-bold">Daftar sekarang</router-link>
+                </p>
 
       </div>
     </div>
