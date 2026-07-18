@@ -6,7 +6,7 @@ const categories = ref([])
 const isLoading = ref(true)
 const modalVisible = ref(false)
 const isEdit = ref(false)
-const form = ref({ id: null, name: '', type: 'expense' })
+const form = ref({ id: null, name: '', type: 'spending' })
 
 const getAuthHeaders = () => ({
   'Accept': 'application/json',
@@ -32,7 +32,7 @@ const fetchCategories = async () => {
 }
 
 const saveCategory = async () => {
-  const url = isEdit.value ? `${API_BASE_URL}/categories/${form.value.id}` : `${API_BASE_URL}/categories`
+  const url = isEdit.value ? `${API_BASE_URL}/category/${form.value.id}` : `${API_BASE_URL}/category`
   const method = isEdit.value ? 'PUT' : 'POST'
   
   try {
@@ -69,7 +69,7 @@ const openModal = (category = null) => {
     form.value = { ...category }
   } else {
     isEdit.value = false
-    form.value = { id: null, name: '', type: 'expense' }
+    form.value = { id: null, name: '', type: 'spending' }
   }
   modalVisible.value = true
 }
@@ -122,7 +122,7 @@ onMounted(fetchCategories)
         <div class="py-4 space-y-4">
           <input v-model="form.name" type="text" placeholder="Nama Kategori" class="input input-bordered w-full" />
           <select v-model="form.type" class="select select-bordered w-full">
-            <option value="expense">Pengeluaran</option>
+            <option value="spending">Pengeluaran</option>
             <option value="income">Pemasukan</option>
           </select>
         </div>
