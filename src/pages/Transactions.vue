@@ -32,14 +32,14 @@ const getAuthHeaders = () => ({
 const fetchTransactions = async (page = 1) => {
   isLoading.value = true
   try {
-    const response = await fetch(`${API_BASE_URL}/transaction?page=${page}`, {
+    const response = await fetch(`${API_BASE_URL}/transaction/get-all-paging/${page}`, {
       headers: getAuthHeaders()
     })
     const result = await response.json()
     if (response.ok) {
-      transactions.value = result.data.transaction.data
-      currentPage.value = result.data.transaction.current_page
-      lastPage.value = result.data.transaction.last_page
+      transactions.value = result.data.transaction_list
+      currentPage.value = result.data.current_page
+      lastPage.value = result.data.total_page
     }
   } catch (error) {
     console.error('Error:', error)
