@@ -46,15 +46,13 @@ const handleLogin = async () => {
 
     if (response.status === 200) {
       successMessage.value = 'Login Berhasil! Mengalihkan ke Beranda...'
-      
+
       // Simpan token dan data user ke localStorage
       localStorage.setItem('api_token', result.data.token.api_token)
       localStorage.setItem('user', JSON.stringify(result.data.user))
 
-      // Alihkan ke halaman beranda setelah 1.5 detik
-      setTimeout(() => {
-        router.push('/')
-      }, 1500)
+      router.push('/')
+
     } else if (response.status === 400 || response.status === 422) {
       if (result.errors) {
         errorMessage.value = Object.values(result.errors)
@@ -132,10 +130,10 @@ const handleLogin = async () => {
         <!-- Form Login -->
         <form @submit.prevent="handleLogin" class="space-y-4">
 
-          <!-- Input Email / Username -->
+          <!-- Input Email -->
           <div class="form-control">
             <label class="label pb-1.5">
-              <span class="label-text font-semibold text-xs tracking-wide uppercase opacity-70">Email / Username</span>
+              <span class="label-text font-semibold text-xs tracking-wide uppercase opacity-70">Email</span>
             </label>
             <label
               class="input input-bordered rounded-2xl flex items-center gap-3 bg-base-50 focus-within:outline-primary/50">
@@ -158,7 +156,7 @@ const handleLogin = async () => {
               <label class="label p-0">
                 <span class="label-text font-semibold text-xs tracking-wide uppercase opacity-70">Password</span>
               </label>
-              <a href="#" class="link link-hover link-primary text-xs font-semibold">Lupa Password?</a>
+
             </div>
             <label
               class="input input-bordered rounded-2xl flex items-center gap-3 bg-base-50 focus-within:outline-primary/50">
@@ -170,7 +168,7 @@ const handleLogin = async () => {
                   clip-rule="evenodd" />
               </svg>
               <input v-model="password" :type="showPassword ? 'text' : 'password'" class="grow text-sm"
-                placeholder="••••••••" :disabled="isLoading" />
+                placeholder="Password" :disabled="isLoading" />
               <!-- Toggle Show Password -->
               <button type="button" @click="showPassword = !showPassword"
                 class="focus:outline-none hover:text-primary transition-colors p-1" title="Tampilkan Password">
@@ -200,10 +198,10 @@ const handleLogin = async () => {
         </form>
 
         <!-- Footer Card -->
-                <p class="text-center text-xs text-base-content/60 mt-8">
-                  Belum punya akun? 
-                  <router-link to="/register" class="link link-primary link-hover font-bold">Daftar sekarang</router-link>
-                </p>
+        <p class="text-center text-xs text-base-content/60 mt-8">
+          Belum punya akun?
+          <router-link to="/register" class="link link-primary link-hover font-bold">Daftar sekarang</router-link>
+        </p>
 
       </div>
     </div>
