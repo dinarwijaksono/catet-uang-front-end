@@ -106,6 +106,35 @@ const formatCurrency = (value) => {
   return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(value)
 }
 
+const deleteTransaction = async (code) => {
+  const result = await Swal.fire({
+    title: 'Yakin?',
+    text: "Anda tidak akan dapat mengembalikan ini!",
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonColor: '#d33',
+    cancelButtonColor: '#3085d6',
+    confirmButtonText: 'Ya, hapus!'
+  })
+
+  if (result.isConfirmed) {
+    try {
+      const response = await fetch(`${API_BASE_URL}/transaction/${code}`, {
+        method: 'DELETE',
+        headers: getAuthHeaders()
+      })
+      if (response.ok) {
+        fetchTransactions(currentPage.value)
+        Swal.fire('Terhapus!', 'Transaksi telah dihapus.', 'success')
+      } else {
+        Swal.fire('Gagal', 'Gagal menghapus transaksi.', 'error')
+      }
+    } catch (error) {
+      console.error('Error:', error)
+    }
+  }
+}
+
 onMounted(() => {
   fetchTransactions(1)
   fetchCategories()
@@ -124,8 +153,10 @@ onMounted(() => {
       <div class="flex justify-end items-center gap-2 p-2 border-b border-base-300">
         <span class="text-xs">{{ currentPage }} dari {{ lastPage }}</span>
         <div class="join">
-            <button class="btn btn-xs join-item" :disabled="currentPage === 1" @click="fetchTransactions(currentPage - 1)">«</button>
-            <button class="btn btn-xs join-item" :disabled="currentPage === lastPage" @click="fetchTransactions(currentPage + 1)">»</button>
+          <button class="btn btn-xs join-item" :disabled="currentPage === 1"
+            @click="fetchTransactions(currentPage - 1)">«</button>
+          <button class="btn btn-xs join-item" :disabled="currentPage === lastPage"
+            @click="fetchTransactions(currentPage + 1)">»</button>
         </div>
       </div>
       <div class="overflow-x-auto">
@@ -144,19 +175,19 @@ onMounted(() => {
             <tr v-if="isLoading">
               <td colspan="6" class="text-center">Memuat...</td>
             </tr>
-            <tr v-else v-for="t in transactions" :key="t.id">
-              <td>{{ t.date }}</td>
+            <tr v-else v-for="t in transactions" :key="t.transaction.code">
+              <td>{{ t.transaction.date }}</td>
               <td>{{ t.category.name }}</td>
-              <td>{{ t.description }}</td>
+              <td>{{ t.transaction.description }}</td>
               <td class="text-right font-mono text-success">
-                {{ t.category.type === 'income' ? formatCurrency(t.nominal) : '-' }}
+                {{ t.transaction.income > 0 ? formatCurrency(t.transaction.income) : '-' }}
               </td>
               <td class="text-right font-mono text-error">
-                {{ t.category.type === 'spending' ? formatCurrency(t.nominal) : '-' }}
+                {{ t.transaction.spending > 0 ? formatCurrency(t.transaction.spending) : '-' }}
               </td>
               <td class="text-center space-x-2">
-                <button class="btn btn-ghost btn-xs">Detail</button>
-                <button class="btn btn-ghost btn-xs text-error">Hapus</button>
+                <button class="btn btn-error btn-outline btn-xs"
+                  @click="deleteTransaction(t.transaction.code)">Hapus</button>
               </td>
             </tr>
           </tbody>
@@ -173,12 +204,14 @@ onMounted(() => {
             <label class="label">Tanggal</label>
             <input v-model="form.date" type="date" class="input input-bordered w-full" />
           </div>
-          
+
           <div class="form-control">
             <label class="label">Tipe Transaksi</label>
             <div class="join w-full">
-              <button class="btn join-item w-1/2" :class="{'btn-primary': form.type === 'income'}" @click="form.type = 'income'; form.category_code = ''">Pemasukan</button>
-              <button class="btn join-item w-1/2" :class="{'btn-primary': form.type === 'spending'}" @click="form.type = 'spending'; form.category_code = ''">Pengeluaran</button>
+              <button class="btn join-item w-1/2" :class="{ 'btn-primary': form.type === 'income' }"
+                @click="form.type = 'income'; form.category_code = ''">Pemasukan</button>
+              <button class="btn join-item w-1/2" :class="{ 'btn-primary': form.type === 'spending' }"
+                @click="form.type = 'spending'; form.category_code = ''">Pengeluaran</button>
             </div>
           </div>
 
