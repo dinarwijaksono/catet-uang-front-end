@@ -67,7 +67,13 @@ const saveTransaction = async () => {
     const response = await fetch(`${API_BASE_URL}/transaction`, {
       method: 'POST',
       headers: getAuthHeaders(),
-      body: JSON.stringify(form.value)
+      body: JSON.stringify({
+        date: form.value.date,
+        category: form.value.category_code,
+        type: form.value.type,
+        value: Number(form.value.nominal),
+        description: form.value.description
+      })
     })
     if (response.ok) {
       closeModal()
