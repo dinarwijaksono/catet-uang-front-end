@@ -27,6 +27,10 @@ const router = createRouter({
                 {
                     path: 'categories',
                     component: Categories
+                },
+                {
+                    path: 'transactions',
+                    component: () => import('../pages/Transactions.vue')
                 }
             ]
         },
