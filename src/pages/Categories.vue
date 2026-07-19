@@ -7,7 +7,7 @@ import Swal from 'sweetalert2'
 const categories = ref([])
 const isLoading = ref(true)
 const modalVisible = ref(false)
-const filterType = ref('all') // Add filter state
+const filterType = ref('all')
 const form = ref({ name: '', type: 'spending' })
 
 const getAuthHeaders = () => ({
@@ -119,19 +119,27 @@ onMounted(fetchCategories)
         <table class="table">
           <thead>
             <tr>
-              <th>Nama</th>
-              <th>Tipe</th>
-              <th class="text-right">Aksi</th>
+              <th class="text-center">Nama</th>
+              <th class="text-center">Tipe</th>
+              <th class="text-center">Aksi</th>
             </tr>
           </thead>
+
           <tbody>
             <tr v-if="isLoading">
               <td colspan="3" class="text-center">Memuat...</td>
             </tr>
+
             <tr v-else v-for="cat in categories" :key="cat.code">
               <td>{{ cat.name }}</td>
-              <td><span class="badge badge-sm">{{ cat.type }}</span></td>
-              <td class="text-right space-x-2">
+              <td class="text-center">
+                <span class="badge badge-sm"
+                  :class="{ 'badge-success': cat.type == 'income', 'badge-error': cat.type == 'spending' }">
+                  {{ cat.type == "income" ? "Pemasukan" : "Pengeluaran" }}
+                </span>
+              </td>
+
+              <td class="text-center space-x-2">
                 <button class="btn btn-ghost btn-xs text-error" @click="deleteCategory(cat.code)">Hapus</button>
               </td>
             </tr>
@@ -157,5 +165,6 @@ onMounted(fetchCategories)
         </div>
       </div>
     </div>
+
   </div>
 </template>
