@@ -35,6 +35,10 @@ const router = createRouter({
                 {
                     path: 'reports',
                     component: () => import('../pages/Reports.vue')
+                },
+                {
+                    path: 'import-export',
+                    component: () => import('../pages/ImportExport.vue')
                 }
             ]
         },
