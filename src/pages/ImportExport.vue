@@ -145,7 +145,58 @@ const handleFileUpload = async () => {
   }
 }
 
-const generateFile = (fileName) => console.log('Generate triggered for:', fileName)
+const isGenerating = ref(false)
+
+const generateFile = async (idFile) => {
+  const token = localStorage.getItem('api_token')
+  if (!token) {
+    Swal.fire('Gagal', 'Sesi Anda telah berakhir. Silakan login kembali.', 'error')
+    return
+  }
+
+  const result = await Swal.fire({
+    title: 'Konfirmasi',
+    text: `Yakin ingin memproses file?`,
+    icon: 'question',
+    showCancelButton: true,
+    confirmButtonText: 'Ya, Proses',
+    cancelButtonText: 'Batal'
+  })
+
+  if (!result.isConfirmed) return
+
+  isGenerating.value = true
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/file/csv-generate/${idFile}`, {
+      method: 'PATCH',
+      headers: {
+        'Accept': 'application/json',
+        'api-token': token
+      }
+    })
+
+    const result = await response.json()
+
+    if (response.ok && result.success) {
+      Swal.fire('Berhasil', result.message || 'File berhasil digenerate.', 'success')
+      fetchFiles() // Refresh daftar file
+    } else {
+      let errorMessage = 'Gagal memproses file.'
+      if (result.errors && Array.isArray(result.errors)) {
+        errorMessage = result.errors.map(err => Object.values(err)[0]).join('\n')
+      } else {
+        errorMessage = result.message || errorMessage
+      }
+      Swal.fire('Gagal', errorMessage, 'error')
+    }
+  } catch (error) {
+    console.error('Generate error:', error)
+    Swal.fire('Gagal', 'Terjadi kesalahan koneksi saat generate file.', 'error')
+  } finally {
+    isGenerating.value = false
+  }
+}
 </script>
 
 <template>
@@ -213,8 +264,11 @@ const generateFile = (fileName) => console.log('Generate triggered for:', fileNa
 
                 <td>{{ file.created_at }}</td>
                 <td class="text-center">
-                  <button class="btn btn-primary btn-xs" :disabled="file.is_generate"
-                    @click="generateFile(file.file_name)">Generate</button>
+                  <button class="btn btn-primary btn-xs" :disabled="file.is_generate || isGenerating"
+                    @click="generateFile(file.id)">
+                    <span v-if="isGenerating" class="loading loading-spinner loading-xs"></span>
+                    {{ isGenerating ? '...' : 'Generate' }}
+                  </button>
                 </td>
               </tr>
             </tbody>
