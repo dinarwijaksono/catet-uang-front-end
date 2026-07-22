@@ -5,8 +5,8 @@ import Swal from 'sweetalert2'
 
 // Dummy data for testing
 const uploadedFiles = ref([
-    { name: 'data_januari.xlsx', generated: true, status: 'Completed' },
-    { name: 'data_februari.xlsx', generated: false, status: 'Pending' },
+  { name: 'data_januari.xlsx', generated: true, status: 'Completed' },
+  { name: 'data_februari.xlsx', generated: false, status: 'Pending' },
 ])
 
 const isDownloading = ref(false)
@@ -24,7 +24,7 @@ const downloadTemplate = async () => {
   }
 
   isDownloading.value = true
-  
+
   try {
     const response = await fetch(`${API_BASE_URL}/file/csv-format-download`, {
       method: 'POST',
@@ -44,7 +44,7 @@ const downloadTemplate = async () => {
       link.click()
       document.body.removeChild(link)
       window.URL.revokeObjectURL(url)
-      
+
       Swal.fire({
         title: 'Berhasil',
         text: 'Format CSV berhasil diunduh.',
@@ -56,7 +56,7 @@ const downloadTemplate = async () => {
       let errorMessage = 'Gagal mengunduh format CSV.'
       try {
         const result = await response.json()
-        errorMessage = result.Message || errorMessage
+        errorMessage = result.message || errorMessage
       } catch (e) {
         // Abaikan jika bukan JSON
       }
@@ -87,13 +87,12 @@ const handleFileUpload = async () => {
   formData.append('file', file)
 
   isUploading.value = true
-  
+
   try {
     const response = await fetch(`${API_BASE_URL}/file/csv-upload`, {
       method: 'POST',
       headers: {
         'api-token': token
-        // Catatan: Jangan set Content-Type secara manual saat menggunakan FormData
       },
       body: formData
     })
@@ -101,16 +100,16 @@ const handleFileUpload = async () => {
     const result = await response.json()
 
     if (response.status === 201) {
-      Swal.fire('Berhasil', result.Message || 'File berhasil diupload.', 'success')
+      Swal.fire('Berhasil', result.message || 'File berhasil diupload.', 'success')
       // Reset input
       if (fileInput.value) fileInput.value.value = ''
     } else if (response.status === 422) {
-      const errorMessage = result.errors?.file || result.Message || 'Data file tidak valid.'
+      const errorMessage = result.errors?.file[0] || result.message || 'Data file tidak valid.'
       Swal.fire('Gagal', errorMessage, 'error')
     } else if (response.status === 401) {
       Swal.fire('Gagal', 'Token tidak valid.', 'error')
     } else {
-      Swal.fire('Gagal', result.Message || 'Terjadi kesalahan saat upload.', 'error')
+      Swal.fire('Gagal', result.message || 'Terjadi kesalahan saat upload.', 'error')
     }
   } catch (error) {
     console.error('Upload error:', error)
@@ -177,13 +176,14 @@ const generateFile = (fileName) => console.log('Generate triggered for:', fileNa
               <tr v-for="file in uploadedFiles" :key="file.name">
                 <td>{{ file.name }}</td>
                 <td>
-                    <span class="badge" :class="file.generated ? 'badge-success' : 'badge-warning'">
-                        {{ file.generated ? 'Sudah' : 'Belum' }}
-                    </span>
+                  <span class="badge" :class="file.generated ? 'badge-success' : 'badge-warning'">
+                    {{ file.generated ? 'Sudah' : 'Belum' }}
+                  </span>
                 </td>
                 <td>{{ file.status }}</td>
                 <td class="text-center">
-                    <button class="btn btn-primary btn-xs" :disabled="file.generated" @click="generateFile(file.name)">Generate</button>
+                  <button class="btn btn-primary btn-xs" :disabled="file.generated"
+                    @click="generateFile(file.name)">Generate</button>
                 </td>
               </tr>
             </tbody>
