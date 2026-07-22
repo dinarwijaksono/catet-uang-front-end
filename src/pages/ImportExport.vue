@@ -229,7 +229,7 @@ const generateFile = async (idFile) => {
           <h2 class="card-title text-lg font-bold">Export Data</h2>
           <p class="text-sm text-base-content/70">Unduh seluruh data transaksi dalam format Excel.</p>
           <div class="card-actions justify-end mt-4">
-            <button class="btn btn-secondary" @click="exportData">Export</button>
+            <button class="btn btn-secondary" disabled>Fitur Segera Hadir</button>
           </div>
         </div>
       </div>
