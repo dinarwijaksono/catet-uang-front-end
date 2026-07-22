@@ -1,17 +1,42 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { API_BASE_URL } from '../config'
 import Swal from 'sweetalert2'
 
-// Dummy data for testing
-const uploadedFiles = ref([
-  { name: 'data_januari.xlsx', generated: true, status: 'Completed' },
-  { name: 'data_februari.xlsx', generated: false, status: 'Pending' },
-])
-
+const uploadedFiles = ref([])
+const isLoadingFiles = ref(false)
 const isDownloading = ref(false)
 const isUploading = ref(false)
 const fileInput = ref(null)
+
+const fetchFiles = async () => {
+  const token = localStorage.getItem('api_token')
+  if (!token) return
+
+  isLoadingFiles.value = true
+  try {
+    const response = await fetch(`${API_BASE_URL}/file/get-all`, {
+      method: 'GET',
+      headers: {
+        'Accept': 'application/json',
+        'api-token': token
+      }
+    })
+
+    const result = await response.json()
+    if (response.ok && result.success) {
+      uploadedFiles.value = result.data.file
+    } else {
+      console.error('Failed to fetch files:', result.message)
+    }
+  } catch (error) {
+    console.error('Fetch files error:', error)
+  } finally {
+    isLoadingFiles.value = false
+  }
+}
+
+onMounted(fetchFiles)
 
 // UI Placeholder - Logic to be implemented later
 const exportData = () => console.log('Export triggered')
@@ -103,6 +128,7 @@ const handleFileUpload = async () => {
       Swal.fire('Berhasil', result.message || 'File berhasil diupload.', 'success')
       // Reset input
       if (fileInput.value) fileInput.value.value = ''
+      fetchFiles() // Refresh daftar file
     } else if (response.status === 422) {
       const errorMessage = result.errors?.file[0] || result.message || 'Data file tidak valid.'
       Swal.fire('Gagal', errorMessage, 'error')
@@ -162,28 +188,33 @@ const generateFile = (fileName) => console.log('Generate triggered for:', fileNa
     <div class="card bg-base-100 shadow-sm border border-base-300">
       <div class="card-body">
         <h2 class="card-title text-lg font-bold mb-4">Daftar File Terupload</h2>
-        <div class="overflow-x-auto">
+        <div v-if="isLoadingFiles" class="text-center py-4">Memuat data...</div>
+        <div v-else class="overflow-x-auto">
           <table class="table w-full">
             <thead>
               <tr>
                 <th>Nama File</th>
-                <th>Status Generate</th>
-                <th>Status</th>
+                <th class="text-center">Status</th>
+                <th class="text-center">Keterangan</th>
+                <th class="text-center">Dibuat Pada</th>
                 <th class="text-center">Aksi</th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="file in uploadedFiles" :key="file.name">
-                <td>{{ file.name }}</td>
-                <td>
-                  <span class="badge" :class="file.generated ? 'badge-success' : 'badge-warning'">
-                    {{ file.generated ? 'Sudah' : 'Belum' }}
+              <tr v-for="file in uploadedFiles" :key="file.file_name">
+                <td>{{ file.original_name }}</td>
+                <td class="text-center">
+                  <span class="badge badge-sm" :class="file.is_generate ? 'badge-success' : 'badge-warning'">
+                    {{ file.is_generate ? 'Sudah' : 'Belum' }}
                   </span>
                 </td>
-                <td>{{ file.status }}</td>
+
+                <td>{{ file.message }}</td>
+
+                <td>{{ file.created_at }}</td>
                 <td class="text-center">
-                  <button class="btn btn-primary btn-xs" :disabled="file.generated"
-                    @click="generateFile(file.name)">Generate</button>
+                  <button class="btn btn-primary btn-xs" :disabled="file.is_generate"
+                    @click="generateFile(file.file_name)">Generate</button>
                 </td>
               </tr>
             </tbody>
