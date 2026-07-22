@@ -1,5 +1,7 @@
 <script setup>
 import { ref } from 'vue'
+import { API_BASE_URL } from '../config'
+import Swal from 'sweetalert2'
 
 // Dummy data for testing
 const uploadedFiles = ref([
@@ -7,10 +9,66 @@ const uploadedFiles = ref([
     { name: 'data_februari.xlsx', generated: false, status: 'Pending' },
 ])
 
+const isDownloading = ref(false)
+
 // UI Placeholder - Logic to be implemented later
 const importData = () => console.log('Import triggered')
 const exportData = () => console.log('Export triggered')
-const downloadTemplate = () => console.log('Download template triggered')
+
+const downloadTemplate = async () => {
+  const token = localStorage.getItem('api_token')
+  if (!token) {
+    Swal.fire('Gagal', 'Sesi Anda telah berakhir. Silakan login kembali.', 'error')
+    return
+  }
+
+  isDownloading.value = true
+  
+  try {
+    const response = await fetch(`${API_BASE_URL}/file/csv-format-download`, {
+      method: 'POST',
+      headers: {
+        'Accept': 'application/json',
+        'api-token': token
+      }
+    })
+
+    if (response.ok) {
+      const blob = await response.blob()
+      const url = window.URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.setAttribute('download', 'template_transaksi.csv')
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      window.URL.revokeObjectURL(url)
+      
+      Swal.fire({
+        title: 'Berhasil',
+        text: 'Format CSV berhasil diunduh.',
+        icon: 'success',
+        timer: 1500,
+        showConfirmButton: false
+      })
+    } else {
+      let errorMessage = 'Gagal mengunduh format CSV.'
+      try {
+        const result = await response.json()
+        errorMessage = result.Message || errorMessage
+      } catch (e) {
+        // Abaikan jika bukan JSON
+      }
+      Swal.fire('Gagal', errorMessage, 'error')
+    }
+  } catch (error) {
+    console.error('Download template error:', error)
+    Swal.fire('Gagal', 'Terjadi kesalahan koneksi saat mengunduh template.', 'error')
+  } finally {
+    isDownloading.value = false
+  }
+}
+
 const generateFile = (fileName) => console.log('Generate triggered for:', fileName)
 </script>
 
@@ -26,7 +84,10 @@ const generateFile = (fileName) => console.log('Generate triggered for:', fileNa
           <p class="text-sm text-base-content/70">Pilih file Excel untuk mengimpor transaksi.</p>
           <input type="file" class="file-input file-input-bordered w-full" />
           <div class="flex gap-2 mt-4">
-            <button class="btn btn-outline" @click="downloadTemplate">Download Template</button>
+            <button class="btn btn-outline" :disabled="isDownloading" @click="downloadTemplate">
+              <span v-if="isDownloading" class="loading loading-spinner loading-xs"></span>
+              {{ isDownloading ? 'Mengunduh...' : 'Download Template' }}
+            </button>
             <button class="btn btn-primary flex-grow" @click="importData">Import</button>
           </div>
         </div>
