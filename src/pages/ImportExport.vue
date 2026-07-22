@@ -10,9 +10,10 @@ const uploadedFiles = ref([
 ])
 
 const isDownloading = ref(false)
+const isUploading = ref(false)
+const fileInput = ref(null)
 
 // UI Placeholder - Logic to be implemented later
-const importData = () => console.log('Import triggered')
 const exportData = () => console.log('Export triggered')
 
 const downloadTemplate = async () => {
@@ -69,6 +70,56 @@ const downloadTemplate = async () => {
   }
 }
 
+const handleFileUpload = async () => {
+  const file = fileInput.value?.files?.[0]
+  if (!file) {
+    Swal.fire('Perhatian', 'Silakan pilih file CSV terlebih dahulu.', 'warning')
+    return
+  }
+
+  const token = localStorage.getItem('api_token')
+  if (!token) {
+    Swal.fire('Gagal', 'Sesi Anda telah berakhir. Silakan login kembali.', 'error')
+    return
+  }
+
+  const formData = new FormData()
+  formData.append('file', file)
+
+  isUploading.value = true
+  
+  try {
+    const response = await fetch(`${API_BASE_URL}/file/csv-upload`, {
+      method: 'POST',
+      headers: {
+        'api-token': token
+        // Catatan: Jangan set Content-Type secara manual saat menggunakan FormData
+      },
+      body: formData
+    })
+
+    const result = await response.json()
+
+    if (response.status === 201) {
+      Swal.fire('Berhasil', result.Message || 'File berhasil diupload.', 'success')
+      // Reset input
+      if (fileInput.value) fileInput.value.value = ''
+    } else if (response.status === 422) {
+      const errorMessage = result.errors?.file || result.Message || 'Data file tidak valid.'
+      Swal.fire('Gagal', errorMessage, 'error')
+    } else if (response.status === 401) {
+      Swal.fire('Gagal', 'Token tidak valid.', 'error')
+    } else {
+      Swal.fire('Gagal', result.Message || 'Terjadi kesalahan saat upload.', 'error')
+    }
+  } catch (error) {
+    console.error('Upload error:', error)
+    Swal.fire('Gagal', 'Terjadi kesalahan koneksi saat upload.', 'error')
+  } finally {
+    isUploading.value = false
+  }
+}
+
 const generateFile = (fileName) => console.log('Generate triggered for:', fileName)
 </script>
 
@@ -81,14 +132,17 @@ const generateFile = (fileName) => console.log('Generate triggered for:', fileNa
       <div class="card bg-base-100 shadow-sm border border-base-300">
         <div class="card-body">
           <h2 class="card-title text-lg font-bold">Upload File</h2>
-          <p class="text-sm text-base-content/70">Pilih file Excel untuk mengimpor transaksi.</p>
-          <input type="file" class="file-input file-input-bordered w-full" />
+          <p class="text-sm text-base-content/70">Pilih file CSV untuk mengimpor transaksi.</p>
+          <input type="file" ref="fileInput" accept=".csv" class="file-input file-input-bordered w-full" />
           <div class="flex gap-2 mt-4">
             <button class="btn btn-outline" :disabled="isDownloading" @click="downloadTemplate">
               <span v-if="isDownloading" class="loading loading-spinner loading-xs"></span>
               {{ isDownloading ? 'Mengunduh...' : 'Download Template' }}
             </button>
-            <button class="btn btn-primary flex-grow" @click="importData">Import</button>
+            <button class="btn btn-primary flex-grow" :disabled="isUploading" @click="handleFileUpload">
+              <span v-if="isUploading" class="loading loading-spinner loading-xs"></span>
+              {{ isUploading ? 'Mengupload...' : 'Import' }}
+            </button>
           </div>
         </div>
       </div>
