@@ -1,12 +1,41 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue'
+import { API_BASE_URL } from '../config'
+import Swal from 'sweetalert2'
 
-// Dummy data for testing
-const reportData = ref({
-  total_income: 15000000,
-  total_spending: 8500000,
-  balance: 6500000
-})
+const reportData = ref(null)
+
+const fetchReport = async () => {
+    isLoading.value = true
+    try {
+        const response = await fetch(`${API_BASE_URL}/report/total-income-spending`, {
+            method: 'GET',
+            headers: {
+                'api-token': localStorage.getItem('api_token')
+            }
+        })
+        const result = await response.json()
+        
+        if (result.success) {
+            reportData.value = {
+                total_income: result.data.total_income,
+                total_spending: result.data.total_spending,
+                balance: result.data.total_income - result.data.total_spending
+            }
+        } else {
+            throw new Error('Gagal mengambil data laporan')
+        }
+    } catch (error) {
+        console.error(error)
+        Swal.fire({
+            icon: 'error',
+            title: 'Oops...',
+            text: 'Terjadi kesalahan saat mengambil data laporan.'
+        })
+    } finally {
+        isLoading.value = false
+    }
+}
 
 const monthlyReports = ref([
   { period: 'Januari 2026', income: 5000000, spending: 3000000 },
@@ -54,12 +83,8 @@ const formatCurrency = (value) => {
   return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(value)
 }
 
-// In the future, re-enable API fetch here
-/*
-const fetchReport = async () => { ... }
-*/
 onMounted(() => {
-    // fetchReport()
+    fetchReport()
 })
 </script>
 
