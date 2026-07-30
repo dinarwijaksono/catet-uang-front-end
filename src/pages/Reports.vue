@@ -36,12 +36,32 @@ const fetchReport = async () => {
         isLoading.value = false
     }
 }
+const monthlyReports = ref([])
 
-const monthlyReports = ref([
-  { period: 'Januari 2026', income: 5000000, spending: 3000000 },
-  { period: 'Februari 2026', income: 6000000, spending: 2500000 },
-  { period: 'Maret 2026', income: 4000000, spending: 3000000 },
-])
+const fetchMonthlyReports = async () => {
+    try {
+        const response = await fetch(`${API_BASE_URL}/report/total-income-spending-every-period`, {
+            method: 'GET',
+            headers: {
+                'api-token': localStorage.getItem('api_token')
+            }
+        })
+        const result = await response.json()
+
+        if (result.success) {
+            monthlyReports.value = result.data
+        } else {
+            throw new Error('Gagal mengambil data laporan bulanan')
+        }
+    } catch (error) {
+        console.error(error)
+        Swal.fire({
+            icon: 'error',
+            title: 'Oops...',
+            text: 'Terjadi kesalahan saat mengambil data laporan bulanan.'
+        })
+    }
+}
 
 const categoricalReports = ref([
     { 
@@ -84,7 +104,8 @@ const formatCurrency = (value) => {
 }
 
 onMounted(() => {
-    fetchReport()
+    fetchReport(),
+    fetchMonthlyReports()
 })
 </script>
 
@@ -127,10 +148,10 @@ onMounted(() => {
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="item in monthlyReports" :key="item.period">
-                  <td>{{ item.period }}</td>
-                  <td class="text-right text-success">{{ formatCurrency(item.income) }}</td>
-                  <td class="text-right text-error">{{ formatCurrency(item.spending) }}</td>
+                <tr v-for="item in monthlyReports" :key="item.period.id">
+                  <td>{{ item.period.period_name }}</td>
+                  <td class="text-right text-success">{{ formatCurrency(item.total_income) }}</td>
+                  <td class="text-right text-error">{{ formatCurrency(item.total_spending) }}</td>
                   <td class="text-center">
                     <button class="btn btn-ghost btn-xs">Detail</button>
                   </td>
