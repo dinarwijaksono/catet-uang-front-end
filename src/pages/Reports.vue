@@ -201,7 +201,7 @@ onMounted(() => {
                   <td class="text-right text-success">{{ formatCurrency(item.total_income) }}</td>
                   <td class="text-right text-error">{{ formatCurrency(item.total_spending) }}</td>
                   <td class="text-center">
-                    <button class="btn btn-ghost btn-xs">Detail</button>
+                    <RouterLink :to="`/reports/detail/${item.period.id}`" class="btn btn-ghost btn-xs">Detail</RouterLink>
                   </td>
                 </tr>
               </tbody>
