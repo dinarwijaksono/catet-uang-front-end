@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, watch } from 'vue'
 import { API_BASE_URL } from '../config'
 import Swal from 'sweetalert2'
 
@@ -63,30 +63,77 @@ const fetchMonthlyReports = async () => {
     }
 }
 
-const categoricalReports = ref([
-    { 
-        period: 'Januari 2026', 
-        data: [
-            { name: 'Gaji', income: 5000000, spending: 0 }, 
-            { name: 'Makan', income: 0, spending: 1000000 }, 
-            { name: 'Transport', income: 0, spending: 2000000 }
-        ] 
-    },
-    { 
-        period: 'Februari 2026', 
-        data: [
-            { name: 'Gaji', income: 6000000, spending: 0 }, 
-            { name: 'Makan', income: 0, spending: 1500000 }, 
-            { name: 'Internet', income: 0, spending: 1000000 }
-        ] 
-    },
-])
+const periods = ref([])
 
-const selectedPeriod = ref('Januari 2026')
+const fetchPeriods = async () => {
+    try {
+        const response = await fetch(`${API_BASE_URL}/period/get-all`, {
+            method: 'GET',
+            headers: {
+                'api-token': localStorage.getItem('api_token')
+            }
+        })
+        const result = await response.json()
+        if (result.success) {
+            periods.value = result.data.period
+            if (periods.value && periods.value.length > 0) {
+                selectedPeriod.value = periods.value[0].id
+            }
+        } else {
+            throw new Error('Gagal mengambil data periode')
+        }
+    } catch (error) {
+        console.error(error)
+        Swal.fire({
+            icon: 'error',
+            title: 'Oops...',
+            text: 'Terjadi kesalahan saat mengambil data periode.'
+        })
+    }
+}
+
+const selectedPeriod = ref(null)
+
+const categoricalReports = ref([])
+
+const fetchCategoricalReport = async (periodId) => {
+    if (!periodId) return
+    try {
+        const response = await fetch(`${API_BASE_URL}/report/summary-each-category-by-period/${periodId}`, {
+            method: 'GET',
+            headers: {
+                'api-token': localStorage.getItem('api_token')
+            }
+        })
+        const result = await response.json()
+        
+        if (result.success) {
+            categoricalReports.value = result.data.summary.map(item => ({
+                name: item.category.name,
+                income: item.total_income,
+                spending: item.total_spending
+            }))
+                        
+        } else {
+            categoricalReports.value = []
+            console.log(categoricalReports.value)
+        }
+    } catch (error) {
+        console.error(error)
+        Swal.fire({
+            icon: 'error',
+            title: 'Oops...',
+            text: 'Terjadi kesalahan saat mengambil rincian kategori.'
+        })
+    }
+}
+
+watch(selectedPeriod, (newPeriodId) => {
+    fetchCategoricalReport(newPeriodId)
+})
 
 const filteredCategoricalData = computed(() => {
-    const periodData = categoricalReports.value.find(item => item.period === selectedPeriod.value)
-    return periodData ? periodData.data : []
+    return categoricalReports.value
 })
 
 const totals = computed(() => {
@@ -105,7 +152,8 @@ const formatCurrency = (value) => {
 
 onMounted(() => {
     fetchReport(),
-    fetchMonthlyReports()
+    fetchMonthlyReports(),
+    fetchPeriods()
 })
 </script>
 
@@ -169,7 +217,7 @@ onMounted(() => {
                 <h2 class="card-title text-lg font-bold">Rincian Per Kategori</h2>
                 <div class="flex gap-2">
                     <select v-model="selectedPeriod" class="select select-bordered select-sm">
-                        <option v-for="item in categoricalReports" :key="item.period" :value="item.period">{{ item.period }}</option>
+                        <option v-for="item in periods" :key="item.id" :value="item.id">{{ item.period_name }}</option>
                     </select>
                     <button class="btn btn-primary btn-sm">Cari</button>
                 </div>
