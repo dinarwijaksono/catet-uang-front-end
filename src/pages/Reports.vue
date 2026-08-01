@@ -238,7 +238,7 @@ onMounted(() => {
                   <td class="text-right text-success">{{ formatCurrency(item.income) }}</td>
                   <td class="text-right text-error">{{ formatCurrency(item.spending) }}</td>
                   <td class="text-center">
-                    <button class="btn btn-ghost btn-xs">Detail</button>
+                    <RouterLink :to="{ path: '/reports/detail-category', query: { name: item.name }}" class="btn btn-ghost btn-xs">Detail</RouterLink>
                   </td>
                 </tr>
                 <tr v-if="filteredCategoricalData.length === 0">

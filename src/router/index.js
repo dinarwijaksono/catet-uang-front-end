@@ -42,6 +42,10 @@ const router = createRouter({
                     props: true
                 },
                 {
+                    path: 'reports/detail-category',
+                    component: () => import('../pages/TransactionDetailByCategory.vue')
+                },
+                {
                     path: 'import-export',
                     component: () => import('../pages/ImportExport.vue')
                 }
