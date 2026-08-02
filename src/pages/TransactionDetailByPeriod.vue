@@ -7,35 +7,67 @@ import Swal from 'sweetalert2'
 const route = useRoute()
 const router = useRouter()
 const periodId = route.params.periodId
-const periodName = ref('')
+const period = ref(null)
 
 const transactions = ref([])
 const isLoading = ref(true)
 
-const getAuthHeaders = () => ({
-  'Accept': 'application/json',
-  'Content-Type': 'application/json',
-  'api-token': localStorage.getItem('api_token')
-})
-
-// TODO: Sesuaikan endpoint ini dengan API yang benar untuk mengambil detail transaksi per periode
-const fetchTransactionsByPeriod = () => {
+const fetchPeriodData = async () => {
   isLoading.value = true
-  // Simulasi data dummy
-  setTimeout(() => {
-    periodName.value = 'Juni 2026'
-    transactions.value = [
-      {
-        transaction: { code: 'T001', date: '2026-06-01', description: 'Gaji Bulanan', income: 5000000, spending: 0 },
-        category: { name: 'Gaji' }
-      },
-      {
-        transaction: { code: 'T002', date: '2026-06-05', description: 'Makan Siang', income: 0, spending: 50000 },
-        category: { name: 'Makanan' }
+  try {
+    const response = await fetch(`${API_BASE_URL}/period/get-by-id/${periodId}`, {
+      method: 'GET',
+      headers: {
+        'Accept': 'application/json',
+        'api-token': localStorage.getItem('api_token')
       }
-    ]
+    })
+    const result = await response.json()
+    
+    if (response.ok && result.success) {
+      period.value = result.data.period
+    } else {
+      throw new Error(result.errors?.general?.[0] || 'Gagal mengambil data periode')
+    }
+  } catch (error) {
+    console.error(error)
+    Swal.fire({
+      icon: 'error',
+      title: 'Oops...',
+      text: error.message || 'Terjadi kesalahan saat mengambil data periode.'
+    }).then(() => {
+        router.push('/reports')
+    })
+  } finally {
     isLoading.value = false
-  }, 500)
+  }
+}
+
+const fetchTransactionsByPeriod = async () => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/transaction/get-by-period/${periodId}`, {
+      method: 'GET',
+      headers: {
+        'Accept': 'application/json',
+        'api-token': localStorage.getItem('api_token')
+      }
+    })
+    const result = await response.json()
+    
+    if (response.ok && result.success) {
+        // Asumsi data respons berupa array di transaction_list
+        transactions.value = result.data.transaction_list || []
+    } else {
+        throw new Error('Gagal mengambil data transaksi periode')
+    }
+  } catch (error) {
+    console.error(error)
+    Swal.fire({
+      icon: 'error',
+      title: 'Oops...',
+      text: 'Terjadi kesalahan saat mengambil data transaksi.'
+    })
+  }
 }
 
 const formatCurrency = (value) => {
@@ -44,17 +76,19 @@ const formatCurrency = (value) => {
 
 onMounted(() => {
   if (periodId) {
+    fetchPeriodData()
     fetchTransactionsByPeriod()
   } else {
     router.push('/reports')
   }
 })
+// ... (Bagian akhir script tetap sama)
 </script>
 
 <template>
   <div class="space-y-6">
     <div class="text-sm font-semibold text-primary uppercase tracking-wider">
-      Periode: {{ periodName || 'Memuat...' }}
+      Periode: {{ period ? period.period_name : 'Memuat...' }}
     </div>
     
     <div class="flex items-center justify-between">
