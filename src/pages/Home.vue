@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { API_BASE_URL } from '../config'
 import Swal from 'sweetalert2'
@@ -54,18 +54,49 @@ const stats = [
   { label: 'Pengeluaran (Total)', value: () => formatCurrency(reportData.value.total_spending), icon: '📉', color: 'text-error' },
 ]
 
+const recentTransactions = ref([])
+const currentPage = ref(1)
+const totalPages = ref(1)
+const isLoadingTransactions = ref(true)
+
+const fetchTransactions = async (page) => {
+    isLoadingTransactions.value = true
+    try {
+        const response = await fetch(`${API_BASE_URL}/transaction/summary-each-date/${page}`, {
+            method: 'GET',
+            headers: {
+                'api-token': localStorage.getItem('api_token')
+            }
+        })
+        const result = await response.json()
+        
+        if (result.success) {
+            recentTransactions.value = result.data.summary || []
+            currentPage.value = result.data.current_page || page
+            totalPages.value = result.data.total_page || 1
+        } else {
+            throw new Error('Gagal mengambil data transaksi')
+        }
+    } catch (error) {
+        console.error(error)
+        Swal.fire({
+            icon: 'error',
+            title: 'Oops...',
+            text: 'Terjadi kesalahan saat mengambil data transaksi.'
+        })
+    } finally {
+        isLoadingTransactions.value = false
+    }
+}
+
 onMounted(() => {
     fetchReport()
+    fetchTransactions(currentPage.value)
 })
 
-const recentTransactions = [
-  { id: 1, date: '2023-10-27', category: 'Makanan', amount: 'Rp 50.000', type: 'expense' },
-  { id: 2, date: '2023-10-26', category: 'Gaji', amount: 'Rp 3.000.000', type: 'income' },
-  { id: 3, date: '2023-10-25', category: 'Transportasi', amount: 'Rp 20.000', type: 'expense' },
-  { id: 4, date: '2023-10-24', category: 'Hiburan', amount: 'Rp 100.000', type: 'expense' },
-]
-
-const currentPage = ref(1)
+watch(currentPage, (newPage) => {
+    fetchTransactions(newPage)
+})
 </script>
 
 <template>
@@ -100,13 +131,17 @@ const currentPage = ref(1)
           <div class="join">
             <button class="btn btn-xs join-item" :disabled="currentPage === 1"
               @click="currentPage--">«</button>
-            <button class="btn btn-xs join-item btn-disabled text-base-content/70">halaman {{ currentPage }} dari 1</button>
-            <button class="btn btn-xs join-item" disabled>»</button>
+            <button class="btn btn-xs join-item btn-disabled text-base-content/70">halaman {{ currentPage }} dari {{ totalPages }}</button>
+            <button class="btn btn-xs join-item" :disabled="currentPage >= totalPages"
+              @click="currentPage++">»</button>
           </div>
         </div>
 
-        <div class="overflow-x-auto">
-          <table class="table table-zebra">
+        <div v-if="isLoadingTransactions" class="text-center p-6 text-base-content/60">
+          Memuat data transaksi...
+        </div>
+        <div v-else class="overflow-x-auto">
+          <table class="table table-zebra" v-if="recentTransactions.length > 0">
             <thead>
               <tr>
                 <th>Tanggal</th>
@@ -116,13 +151,13 @@ const currentPage = ref(1)
               </tr>
             </thead>
             <tbody>
-              <tr v-for="tx in recentTransactions" :key="tx.id">
+              <tr v-for="tx in recentTransactions" :key="tx.date">
                 <td>{{ tx.date }}</td>
                 <td class="text-right text-success font-semibold">
-                  {{ tx.type === 'income' ? tx.amount : '-' }}
+                  {{ tx.total_income > 0 ? formatCurrency(tx.total_income) : '-' }}
                 </td>
                 <td class="text-right text-error font-semibold">
-                  {{ tx.type === 'expense' ? tx.amount : '-' }}
+                  {{ tx.total_spending > 0 ? formatCurrency(tx.total_spending) : '-' }}
                 </td>
                 <td class="text-center">
                     <RouterLink :to="`/reports/detail-date/${tx.date}`" class="btn btn-ghost btn-xs">Detail</RouterLink>
@@ -130,6 +165,9 @@ const currentPage = ref(1)
               </tr>
             </tbody>
           </table>
+          <div v-else class="text-center p-6 text-base-content/60">
+            Tidak ada data transaksi.
+          </div>
         </div>
       </div>
     </div>
