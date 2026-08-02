@@ -1,41 +1,92 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { API_BASE_URL } from '../config'
 import Swal from 'sweetalert2'
 
 const route = useRoute()
 const router = useRouter()
-const categoryName = ref(route.query.name || 'Umum')
+const categoryCode = ref(route.params.code || '')
+const categoryName = ref('Memuat...')
+const category = ref(null)
 
 const transactions = ref([])
 const isLoading = ref(true)
 const currentPage = ref(1)
-const lastPage = ref(3) // Simulasi 3 halaman
+const lastPage = ref(1)
 
-// Simulasi data dummy dengan paginasi
-const fetchTransactionsByCategory = (page = 1) => {
+const fetchCategoryDetail = async () => {
+  if (!categoryCode.value) return
+  try {
+    const response = await fetch(`${API_BASE_URL}/category/get-by-code/${categoryCode.value}`, {
+      method: 'GET',
+      headers: {
+        'Accept': 'application/json',
+        'api-token': localStorage.getItem('api_token')
+      }
+    })
+    const result = await response.json()
+    
+    if (response.ok && result.success) {
+      category.value = result.data.category
+      categoryName.value = category.value.name
+    } else {
+      throw new Error(result.message || 'Kategori tidak ditemukan.')
+    }
+  } catch (error) {
+    console.error(error)
+    Swal.fire({
+      icon: 'error',
+      title: 'Oops...',
+      text: error.message
+    }).then(() => {
+        router.push('/reports')
+    })
+  }
+}
+
+// Mengambil transaksi berdasarkan kategori
+const fetchTransactionsByCategory = async (page = 1) => {
+  if (!categoryCode.value) return
   isLoading.value = true
   currentPage.value = page
-  setTimeout(() => {
-    transactions.value = [
-      {
-        transaction: { code: `T003-${page}`, date: '2026-06-10', description: `Makan Siang (Hal ${page})`, income: 0, spending: 50000 },
-        category: { name: categoryName.value }
-      },
-      {
-        transaction: { code: `T004-${page}`, date: '2026-06-12', description: `Camilan (Hal ${page})`, income: 0, spending: 20000 },
-        category: { name: categoryName.value }
+  try {
+    const response = await fetch(`${API_BASE_URL}/transaction/get-by-category/${categoryCode.value}/page/${page}`, {
+      method: 'GET',
+      headers: {
+        'Accept': 'application/json',
+        'api-token': localStorage.getItem('api_token')
       }
-    ]
+    })
+    const result = await response.json()
+    
+    if (response.ok && result.success) {
+      transactions.value = Object.values(result.data.transaction_list || {})
+      currentPage.value = result.data.current_page || page
+      lastPage.value = result.data.total_page || 1
+    } else {
+      throw new Error(result.errors?.general?.[0] || 'Transaksi tidak ditemukan.')
+    }
+  } catch (error) {
+    console.error(error)
+    Swal.fire({
+      icon: 'error',
+      title: 'Oops...',
+      text: error.message
+    })
+    transactions.value = []
+    lastPage.value = 1
+  } finally {
     isLoading.value = false
-  }, 500)
+  }
 }
 
 const formatCurrency = (value) => {
   return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(value)
 }
 
-onMounted(() => {
+onMounted(async () => {
+  await fetchCategoryDetail()
   fetchTransactionsByCategory(1)
 })
 </script>

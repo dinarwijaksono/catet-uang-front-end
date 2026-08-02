@@ -109,6 +109,7 @@ const fetchCategoricalReport = async (periodId) => {
         
         if (result.success) {
             categoricalReports.value = result.data.summary.map(item => ({
+                code: item.category.code,
                 name: item.category.name,
                 income: item.total_income,
                 spending: item.total_spending
@@ -233,12 +234,12 @@ onMounted(() => {
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="item in filteredCategoricalData" :key="item.name">
+                <tr v-for="item in filteredCategoricalData" :key="item.code">
                   <td>{{ item.name }}</td>
                   <td class="text-right text-success">{{ formatCurrency(item.income) }}</td>
                   <td class="text-right text-error">{{ formatCurrency(item.spending) }}</td>
                   <td class="text-center">
-                    <RouterLink :to="{ path: '/reports/detail-category', query: { name: item.name }}" class="btn btn-ghost btn-xs">Detail</RouterLink>
+                    <RouterLink :to="`/reports/detail-category/${item.code}`" class="btn btn-ghost btn-xs">Detail</RouterLink>
                   </td>
                 </tr>
                 <tr v-if="filteredCategoricalData.length === 0">
