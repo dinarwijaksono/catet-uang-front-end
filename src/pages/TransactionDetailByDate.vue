@@ -1,31 +1,43 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { API_BASE_URL } from '../config'
 import Swal from 'sweetalert2'
 
 const route = useRoute()
 const router = useRouter()
-const date = ref(route.params.date || '2023-10-27')
+const date = ref(route.params.date || '')
 
 const transactions = ref([])
 const isLoading = ref(true)
 
-// Simulasi data dummy tanpa paginasi
-const fetchTransactionsByDate = () => {
+const fetchTransactionsByDate = async () => {
   isLoading.value = true
-  setTimeout(() => {
-    transactions.value = [
-      {
-        transaction: { code: 'T005', date: date.value, description: 'Belanja Harian', income: 0, spending: 75000 },
-        category: { name: 'Belanja' }
-      },
-      {
-        transaction: { code: 'T006', date: date.value, description: 'Transport', income: 0, spending: 15000 },
-        category: { name: 'Transportasi' }
+  try {
+    const response = await fetch(`${API_BASE_URL}/transaction/get-by-date/${date.value}`, {
+      method: 'GET',
+      headers: {
+        'api-token': localStorage.getItem('api_token'),
+        'Accept': 'application/json'
       }
-    ]
+    })
+    const result = await response.json()
+    
+    if (response.ok && result.success) {
+      transactions.value = Object.values(result.data.transaction_list || {})
+    } else {
+      throw new Error(result.errors?.general?.[0] || 'Gagal mengambil detail transaksi')
+    }
+  } catch (error) {
+    console.error(error)
+    Swal.fire({
+      icon: 'error',
+      title: 'Oops...',
+      text: error.message || 'Terjadi kesalahan saat mengambil detail transaksi.'
+    })
+  } finally {
     isLoading.value = false
-  }, 500)
+  }
 }
 
 const formatCurrency = (value) => {
@@ -33,7 +45,16 @@ const formatCurrency = (value) => {
 }
 
 onMounted(() => {
-  fetchTransactionsByDate()
+  if (date.value) {
+    fetchTransactionsByDate()
+  } else {
+    isLoading.value = false
+    Swal.fire({
+      icon: 'error',
+      title: 'Oops...',
+      text: 'Tanggal tidak valid.'
+    })
+  }
 })
 </script>
 
