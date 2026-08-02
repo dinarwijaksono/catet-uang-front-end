@@ -49,9 +49,9 @@ const fetchReport = async () => {
 }
 
 const stats = [
-  { label: 'Total Saldo', value: () => formatCurrency(reportData.value.balance), icon: '💰', color: 'text-primary' },
   { label: 'Pemasukan (Total)', value: () => formatCurrency(reportData.value.total_income), icon: '📈', color: 'text-success' },
   { label: 'Pengeluaran (Total)', value: () => formatCurrency(reportData.value.total_spending), icon: '📉', color: 'text-error' },
+  { label: 'Total Saldo', value: () => formatCurrency(reportData.value.balance), icon: '💰', color: 'text-primary' }
 ]
 
 const recentTransactions = ref([])
