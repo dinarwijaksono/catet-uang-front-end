@@ -43,6 +43,10 @@ const fetchReport = async () => {
             title: 'Oops...',
             text: 'Terjadi kesalahan saat mengambil data statistik.'
         })
+
+        localStorage.removeItem('api_token');
+        localStorage.removeItem('user');
+        router.push('login');
     } finally {
         isLoading.value = false
     }
